@@ -1,0 +1,27 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Player {
+  id    Int    @id @default(autoincrement())
+  name  String
+  games Game[] @relation("WinnerGames")
+}
+
+model Game {
+  id           Int      @id @default(autoincrement())
+  playerIds    String   // JSON string: "[1,2,3,4]"
+  turnOrderIds String   // JSON string: "[3,1,4,2]"
+  winnerId     Int
+  winner       Player   @relation("WinnerGames", fields: [winnerId], references: [id])
+  turnDuration Int      // 초 단위 (기본 60)
+  playedAt     DateTime @default(now())
+}

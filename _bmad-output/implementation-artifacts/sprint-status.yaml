@@ -1,5 +1,5 @@
 # generated: 2026-04-02
-# last_updated: 2026-04-02
+# last_updated: 2026-04-03
 # project: 루미큐브-타이머
 # project_key: NOKEY
 # tracking_system: file-system
@@ -12,10 +12,6 @@
 #   - in-progress: Epic actively being worked on
 #   - done: All stories in epic completed
 #
-# Epic Status Transitions:
-#   - backlog → in-progress: Automatically when first story is created (via create-story)
-#   - in-progress → done: Manually when all stories reach 'done' status
-#
 # Story Status:
 #   - backlog: Story only exists in epic file
 #   - ready-for-dev: Story file created in stories folder
@@ -23,19 +19,12 @@
 #   - review: Ready for code review (via Dev's code-review workflow)
 #   - done: Story completed
 #
-# Retrospective Status:
-#   - optional: Can be completed but not required
-#   - done: Retrospective has been completed
-#
 # WORKFLOW NOTES:
 # ===============
-# - Epic transitions to 'in-progress' automatically when first story is created
-# - Stories can be worked in parallel if team capacity allows
-# - SM typically creates next story after previous one is 'done' to incorporate learnings
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-04-02
-last_updated: 2026-04-02T10:00:00
+last_updated: 2026-04-03T09:00:00
 project: 루미큐브-타이머
 project_key: NOKEY
 tracking_system: file-system
@@ -46,32 +35,32 @@ development_status:
   # Epic 1: 앱 기반 구축 및 플레이어 선택
   # ─────────────────────────────────────────
   epic-1: in-progress
-  1-1-project-setup: in-progress
-  1-2-player-selection: backlog
+  1-1-project-setup: review
+  1-2-player-selection: review
   epic-1-retrospective: optional
 
   # ─────────────────────────────────────────
   # Epic 2: 게임 시작 및 턴 타이머 진행
   # ─────────────────────────────────────────
-  epic-2: backlog
-  2-1-game-start: backlog
-  2-2-timer-display: backlog
-  2-3-next-turn-button: backlog
+  epic-2: in-progress
+  2-1-game-start: review
+  2-2-timer-display: review
+  2-3-next-turn-button: review
   epic-2-retrospective: optional
 
   # ─────────────────────────────────────────
   # Epic 3: Undo 및 게임 종료/승자 저장
   # ─────────────────────────────────────────
-  epic-3: backlog
-  3-1-undo-feature: backlog
-  3-2-winner-selection-modal: backlog
-  3-3-game-result-save: backlog
+  epic-3: in-progress
+  3-1-undo-feature: review
+  3-2-winner-selection-modal: review
+  3-3-game-result-save: review
   epic-3-retrospective: optional
 
   # ─────────────────────────────────────────
   # Epic 4: 전적 대시보드
   # ─────────────────────────────────────────
-  epic-4: backlog
-  4-1-stats-api: backlog
-  4-2-dashboard-ui: backlog
+  epic-4: in-progress
+  4-1-stats-api: review
+  4-2-dashboard-ui: review
   epic-4-retrospective: optional
