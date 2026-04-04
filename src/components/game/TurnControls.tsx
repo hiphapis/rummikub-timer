@@ -189,7 +189,7 @@ export function TurnControls({
         {status === 'running' && (
           <button
             onClick={handlePause}
-            className="rounded-xl px-4 py-2 text-xs font-medium text-white/50 hover:bg-white/5 hover:text-white/80 transition-all active:scale-95"
+            className="rounded-2xl px-6 py-3 text-base font-semibold text-white/60 hover:bg-white/10 hover:text-white/90 transition-all active:scale-95"
           >
             ⏸ 일시정지
           </button>
