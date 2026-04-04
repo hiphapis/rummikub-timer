@@ -1,6 +1,7 @@
 'use client'
 
 import { useGameStore } from '@/store/gameStore'
+import { useAudio } from '@/hooks/useAudio'
 import { UndoButton } from './UndoButton'
 import { Avatar } from './PlayerTurnCard'
 import { cn } from '@/lib/utils'
@@ -34,6 +35,7 @@ export function TurnControls({
   const beginTurn = useGameStore((s) => s.beginTurn)
   const status = useGameStore((s) => s.status)
   const turnDuration = useGameStore((s) => s.turnDuration)
+  const { playClick } = useAudio()
 
   const isReady = status === 'ready'
 
@@ -55,6 +57,7 @@ export function TurnControls({
   const currentPlayer = players.find((p) => p.id === currentPlayerId)
 
   function handleClick() {
+    playClick()
     if (isReady) {
       beginTurn()
     } else {

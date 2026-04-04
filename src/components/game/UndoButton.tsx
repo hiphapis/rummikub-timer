@@ -1,15 +1,23 @@
 'use client'
 
 import { useGameStore } from '@/store/gameStore'
+import { useAudio } from '@/hooks/useAudio'
 import { cn } from '@/lib/utils'
 
 export function UndoButton() {
   const { undoSnapshot, undoTurn } = useGameStore()
+  const { playClick } = useAudio()
   const canUndo = undoSnapshot !== null
+
+  function handleClick() {
+    if (!canUndo) return
+    playClick()
+    undoTurn()
+  }
 
   return (
     <button
-      onClick={undoTurn}
+      onClick={handleClick}
       disabled={!canUndo}
       className={cn(
         'rounded-xl px-4 py-2 text-xs font-medium transition-all',

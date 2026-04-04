@@ -46,12 +46,17 @@ export default function GamePage() {
   }, [status, stopAlarm])
 
   useEffect(() => {
-    const handleFirstTouch = () => {
+    const handleFirstInteraction = () => {
       unlock()
-      window.removeEventListener('touchstart', handleFirstTouch)
+      window.removeEventListener('touchstart', handleFirstInteraction)
+      window.removeEventListener('click', handleFirstInteraction)
     }
-    window.addEventListener('touchstart', handleFirstTouch)
-    return () => window.removeEventListener('touchstart', handleFirstTouch)
+    window.addEventListener('touchstart', handleFirstInteraction)
+    window.addEventListener('click', handleFirstInteraction)
+    return () => {
+      window.removeEventListener('touchstart', handleFirstInteraction)
+      window.removeEventListener('click', handleFirstInteraction)
+    }
   }, [unlock])
 
   useEffect(() => {

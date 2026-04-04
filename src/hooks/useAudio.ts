@@ -2,75 +2,82 @@
 
 import { useRef, useCallback, useEffect } from 'react'
 
-// AudioContext 전역 싱글톤 (iOS Safari unlock 유지)
-let sharedAudioContext: AudioContext | null = null
+// AudioContext 전역 싱글톤 - iOS는 반드시 user gesture 안에서 생성/resume해야 함
+let sharedCtx: AudioContext | null = null
+let timeoutBuffer: AudioBuffer | null = null
 
-function getAudioContext(): AudioContext {
-  if (!sharedAudioContext) {
-    sharedAudioContext = new (
+function getOrCreateCtx(): AudioContext {
+  if (!sharedCtx) {
+    sharedCtx = new (
       window.AudioContext ||
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
     )()
   }
-  return sharedAudioContext
+  return sharedCtx
 }
 
-async function ensureAudioContextRunning() {
-  const ctx = getAudioContext()
-  if (ctx.state === 'suspended') {
-    await ctx.resume()
+async function loadSoundsIfNeeded(ctx: AudioContext) {
+  if (timeoutBuffer) return
+  try {
+    const res = await fetch('/sounds/timeout.mp3')
+    if (!res.ok) return
+    const buf = await res.arrayBuffer()
+    timeoutBuffer = await ctx.decodeAudioData(buf)
+  } catch {
+    // 파일 없음 — 오실레이터 폴백 사용
+  }
+}
+
+function playBeepRaw(freq: number, dur: number, vol = 0.35) {
+  const ctx = sharedCtx
+  if (!ctx || ctx.state !== 'running') return
+  try {
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.frequency.value = freq
+    gain.gain.setValueAtTime(vol, ctx.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur)
+    osc.start()
+    osc.stop(ctx.currentTime + dur)
+  } catch {
+    // ignore
   }
 }
 
 export function useAudio() {
-  const timeoutBufferRef = useRef<AudioBuffer | null>(null)
   const alarmIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  useEffect(() => {
-    const loadSound = async () => {
-      try {
-        const response = await fetch('/sounds/timeout.mp3')
-        if (!response.ok) return
-        const arrayBuffer = await response.arrayBuffer()
-        const ctx = getAudioContext()
-        timeoutBufferRef.current = await ctx.decodeAudioData(arrayBuffer)
-      } catch {
-        // 사운드 파일 없음 — 폴백 비프음 사용
-      }
-    }
-    loadSound()
-  }, [])
-
-  // iOS Safari: 첫 터치에서 AudioContext unlock
+  // iOS/iPad: user gesture 안에서 AudioContext 생성 + resume + 사운드 로딩
   const unlock = useCallback(async () => {
     try {
-      await ensureAudioContextRunning()
+      const ctx = getOrCreateCtx()
+      if (ctx.state === 'suspended') {
+        await ctx.resume()
+      }
+      loadSoundsIfNeeded(ctx) // 비동기, 블로킹 없음
     } catch {
       // ignore
     }
   }, [])
 
-  const playOnce = useCallback(async () => {
-    try {
-      await ensureAudioContextRunning()
-      const ctx = getAudioContext()
+  // 짧은 클릭음
+  const playClick = useCallback(() => {
+    playBeepRaw(800, 0.06, 0.25)
+  }, [])
 
-      if (timeoutBufferRef.current) {
-        const source = ctx.createBufferSource()
-        source.buffer = timeoutBufferRef.current
-        source.connect(ctx.destination)
-        source.start()
+  const playOnce = useCallback(() => {
+    const ctx = sharedCtx
+    if (!ctx) return
+    try {
+      if (timeoutBuffer) {
+        const src = ctx.createBufferSource()
+        src.buffer = timeoutBuffer
+        src.connect(ctx.destination)
+        src.start()
       } else {
-        // 폴백: 오실레이터로 비프음
-        const oscillator = ctx.createOscillator()
-        const gainNode = ctx.createGain()
-        oscillator.connect(gainNode)
-        gainNode.connect(ctx.destination)
-        oscillator.frequency.value = 880
-        gainNode.gain.setValueAtTime(0.4, ctx.currentTime)
-        gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8)
-        oscillator.start()
-        oscillator.stop(ctx.currentTime + 0.8)
+        playBeepRaw(880, 0.8, 0.4)
       }
     } catch {
       // ignore
@@ -87,15 +94,10 @@ export function useAudio() {
   const startAlarm = useCallback(() => {
     stopAlarm()
     playOnce()
-    alarmIntervalRef.current = setInterval(() => {
-      playOnce()
-    }, 1200)
+    alarmIntervalRef.current = setInterval(playOnce, 1200)
   }, [stopAlarm, playOnce])
 
-  // 언마운트 시 정리
-  useEffect(() => {
-    return stopAlarm
-  }, [stopAlarm])
+  useEffect(() => () => stopAlarm(), [stopAlarm])
 
-  return { unlock, startAlarm, stopAlarm }
+  return { unlock, startAlarm, stopAlarm, playClick }
 }
