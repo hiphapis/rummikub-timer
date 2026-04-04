@@ -2,86 +2,74 @@
 
 import { useRef, useCallback, useEffect } from 'react'
 
-// AudioContext 전역 싱글톤 - iOS는 반드시 user gesture 안에서 생성/resume해야 함
-let sharedCtx: AudioContext | null = null
-let timeoutBuffer: AudioBuffer | null = null
+// iOS/iPad: HTMLAudioElement 사용 (Web Audio API 오실레이터보다 안정적)
+// 각 사운드마다 풀(pool)을 만들어 연속 재생 지원
+const POOL_SIZE = 4
 
-function getOrCreateCtx(): AudioContext {
-  if (!sharedCtx) {
-    sharedCtx = new (
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-    )()
-  }
-  return sharedCtx
+function createPool(src: string): HTMLAudioElement[] {
+  if (typeof window === 'undefined') return []
+  return Array.from({ length: POOL_SIZE }, () => {
+    const a = new Audio(src)
+    a.preload = 'auto'
+    return a
+  })
 }
 
-async function loadSoundsIfNeeded(ctx: AudioContext) {
-  if (timeoutBuffer) return
-  try {
-    const res = await fetch('/sounds/timeout.mp3')
-    if (!res.ok) return
-    const buf = await res.arrayBuffer()
-    timeoutBuffer = await ctx.decodeAudioData(buf)
-  } catch {
-    // 파일 없음 — 오실레이터 폴백 사용
-  }
+let clickPool: HTMLAudioElement[] = []
+let timeoutPool: HTMLAudioElement[] = []
+let clickIdx = 0
+let timeoutIdx = 0
+let unlocked = false
+
+function initPools() {
+  if (clickPool.length > 0) return
+  clickPool = createPool('/sounds/click.wav')
+  timeoutPool = createPool('/sounds/timeout.wav')
 }
 
-function playBeepRaw(freq: number, dur: number, vol = 0.35) {
-  const ctx = sharedCtx
-  if (!ctx || ctx.state !== 'running') return
-  try {
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.connect(gain)
-    gain.connect(ctx.destination)
-    osc.frequency.value = freq
-    gain.gain.setValueAtTime(vol, ctx.currentTime)
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur)
-    osc.start()
-    osc.stop(ctx.currentTime + dur)
-  } catch {
-    // ignore
-  }
+// iOS: 첫 user gesture에서 모든 오디오 원소를 play→pause로 unlock
+async function unlockAll() {
+  if (unlocked) return
+  unlocked = true
+  initPools()
+  const all = [...clickPool, ...timeoutPool]
+  await Promise.all(
+    all.map((a) =>
+      a.play().then(() => {
+        a.pause()
+        a.currentTime = 0
+      }).catch(() => {})
+    )
+  )
+}
+
+function playFromPool(pool: HTMLAudioElement[], indexRef: { current: number }) {
+  if (pool.length === 0) return
+  const audio = pool[indexRef.current % pool.length]
+  indexRef.current = (indexRef.current + 1) % pool.length
+  audio.currentTime = 0
+  audio.play().catch(() => {})
 }
 
 export function useAudio() {
   const alarmIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const clickIdxRef = useRef(0)
+  const timeoutIdxRef = useRef(0)
 
-  // iOS/iPad: user gesture 안에서 AudioContext 생성 + resume + 사운드 로딩
-  const unlock = useCallback(async () => {
-    try {
-      const ctx = getOrCreateCtx()
-      if (ctx.state === 'suspended') {
-        await ctx.resume()
-      }
-      loadSoundsIfNeeded(ctx) // 비동기, 블로킹 없음
-    } catch {
-      // ignore
-    }
+  useEffect(() => {
+    initPools()
   }, [])
 
-  // 짧은 클릭음
+  const unlock = useCallback(async () => {
+    await unlockAll()
+  }, [])
+
   const playClick = useCallback(() => {
-    playBeepRaw(800, 0.06, 0.25)
+    playFromPool(clickPool, clickIdxRef)
   }, [])
 
   const playOnce = useCallback(() => {
-    const ctx = sharedCtx
-    if (!ctx) return
-    try {
-      if (timeoutBuffer) {
-        const src = ctx.createBufferSource()
-        src.buffer = timeoutBuffer
-        src.connect(ctx.destination)
-        src.start()
-      } else {
-        playBeepRaw(880, 0.8, 0.4)
-      }
-    } catch {
-      // ignore
-    }
+    playFromPool(timeoutPool, timeoutIdxRef)
   }, [])
 
   const stopAlarm = useCallback(() => {
