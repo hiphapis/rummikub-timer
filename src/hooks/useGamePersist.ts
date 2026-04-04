@@ -16,7 +16,7 @@ export function useGamePersist() {
   const resetGame = useGameStore((s) => s.resetGame)
 
   const saveGame = useCallback(
-    async (data: SaveGameData, onSuccess: () => void) => {
+    async (data: SaveGameData, onSuccess: () => void, { reset = true } = {}) => {
       setIsSaving(true)
       setError(null)
       try {
@@ -29,7 +29,7 @@ export function useGamePersist() {
           const err = await response.json()
           throw new Error(err.error ?? '저장 실패')
         }
-        resetGame()
+        if (reset) resetGame()
         onSuccess()
       } catch (e: unknown) {
         setError(e instanceof Error ? e.message : '저장 중 오류가 발생했습니다.')

@@ -36,7 +36,8 @@ export function WinnerModal({ players, onCancel }: WinnerModalProps) {
       () => {
         startNextGameWithWinner(selectedWinnerId)
         onCancel()
-      }
+      },
+      { reset: false }
     )
   }
 
