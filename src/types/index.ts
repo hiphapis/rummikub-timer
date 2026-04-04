@@ -1,6 +1,7 @@
 export type Player = {
   id: number
   name: string
+  avatarUrl?: string
 }
 
 export type Game = {

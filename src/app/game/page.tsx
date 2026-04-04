@@ -40,7 +40,6 @@ export default function GamePage() {
 
   const { remainingMs, remainingSeconds, isWarning, isExpired } = useGameTimer(handleExpire)
 
-  // 턴 넘어가거나 게임 종료 시 알람 정지
   useEffect(() => {
     if (status === 'running' || status === 'ended') {
       stopAlarm()
@@ -79,13 +78,21 @@ export default function GamePage() {
   }
 
   return (
-    <main className="flex h-screen flex-col gap-4 bg-gray-50 p-4">
-      {/* 상단: 플레이어 현황 (compact) */}
+    <main className="relative flex h-dvh flex-col bg-[#0d0d14] px-4 pt-4 pb-3">
+      {/* 게임 종료 버튼 - 화면 우상단 고정 */}
+      <button
+        onClick={handleEndGame}
+        className="absolute top-4 right-4 z-20 rounded-xl bg-red-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-red-900/40 transition-all hover:bg-red-600 active:scale-95"
+      >
+        게임 종료
+      </button>
+
+      {/* 상단: 플레이어 현황 */}
       {orderedPlayers.length > 0 && (
         <PlayerTurnCard players={orderedPlayers} currentPlayerId={currentPlayerId} />
       )}
 
-      {/* 메인: 카운터 버튼 + 보조 버튼 */}
+      {/* 메인: 타이머 */}
       <TurnControls
         remainingMs={remainingMs}
         remainingSeconds={remainingSeconds}

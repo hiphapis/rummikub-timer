@@ -36,6 +36,7 @@ interface GameState {
   expireTimer: () => void
   endGame: () => void
   resetGame: () => void
+  startNextGameWithWinner: (winnerId: number) => void
 }
 
 function shuffle<T>(arr: T[]): T[] {

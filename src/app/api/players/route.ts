@@ -5,7 +5,7 @@ export async function GET() {
   try {
     const { data: players, error } = await supabase
       .from('Player')
-      .select('id, name')
+      .select('id, name, avatarUrl')
       .order('id')
 
     if (error) throw error

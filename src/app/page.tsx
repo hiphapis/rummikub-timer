@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic'
 
 async function getData() {
   const [{ data: players }, { data: games }] = await Promise.all([
-    supabase.from('Player').select('id, name').order('id'),
+    supabase.from('Player').select('id, name, avatarUrl').order('id'),
     supabase.from('Game').select('id, playerIds, winnerId, turnDuration, playedAt').order('playedAt', { ascending: true }),
   ])
 
@@ -20,7 +20,6 @@ async function getData() {
   const playerMap = new Map(safePlayers.map((p) => [p.id, p.name]))
   const playerNames = safePlayers.map((p) => p.name)
 
-  // 통계 계산
   const statsMap = new Map<number, { wins: number; participations: number }>(
     safePlayers.map((p) => [p.id, { wins: 0, participations: 0 }])
   )
@@ -45,7 +44,6 @@ async function getData() {
     }
   })
 
-  // 최근 5게임 기록 (내림차순)
   const gameRecords = [...safeGames]
     .reverse()
     .slice(0, 5)
@@ -59,7 +57,6 @@ async function getData() {
       }
     })
 
-  // 날짜별 승리 집계 (차트용)
   const dayMap = new Map<string, DayWinData>()
   for (const game of safeGames) {
     const d = new Date(game.playedAt)
@@ -75,46 +72,43 @@ async function getData() {
   }
   const chartData = Array.from(dayMap.values())
 
-  return {
-    players: safePlayers,
-    playerNames,
-    stats,
-    gameRecords,
-    totalGames: safeGames.length,
-    chartData,
-  }
+  return { players: safePlayers, playerNames, stats, gameRecords, totalGames: safeGames.length, chartData }
 }
 
 export default async function HomePage() {
   const { players, playerNames, stats, gameRecords, totalGames, chartData } = await getData()
 
   return (
-    <main className="min-h-screen bg-gray-50 p-6">
+    <main className="min-h-screen bg-[#f7f7fa] p-6">
       <div className="mx-auto max-w-5xl">
-        <h1 className="mb-8 text-4xl font-bold text-gray-900">루미큐브 타이머 🎲</h1>
+        {/* 헤더 */}
+        <div className="mb-10">
+          <h1 className="text-3xl font-semibold tracking-tight text-gray-900">루미큐브 타이머</h1>
+          <p className="mt-1 text-sm text-gray-400">가족 전적 & 턴 타이머</p>
+        </div>
 
-        <div className="flex flex-col gap-8 lg:flex-row lg:gap-10">
+        <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
           {/* 왼쪽: 플레이어 선택 */}
-          <div className="flex-1 rounded-2xl bg-white p-6 shadow-sm">
-            <PlayerSelector players={players} />
+          <div className="flex-1 rounded-2xl bg-white p-6 shadow-[0_1px_4px_rgba(0,0,0,0.06),0_4px_16px_rgba(0,0,0,0.04)]">
+            <PlayerSelector />
           </div>
 
           {/* 오른쪽: 대시보드 */}
-          <div className="flex flex-col gap-6 lg:w-[420px]">
-            <div className="rounded-2xl bg-white p-6 shadow-sm">
+          <div className="flex flex-col gap-5 lg:w-[420px]">
+            <div className="rounded-2xl bg-white p-6 shadow-[0_1px_4px_rgba(0,0,0,0.06),0_4px_16px_rgba(0,0,0,0.04)]">
               <DashboardStats stats={stats} totalGames={totalGames} />
             </div>
             {gameRecords.length > 0 && (
-              <div className="rounded-2xl bg-white p-6 shadow-sm">
+              <div className="rounded-2xl bg-white p-6 shadow-[0_1px_4px_rgba(0,0,0,0.06),0_4px_16px_rgba(0,0,0,0.04)]">
                 <GameHistory games={gameRecords} />
               </div>
             )}
           </div>
         </div>
 
-        {/* 하단: 날짜별 승리 차트 */}
+        {/* 하단: 차트 */}
         {chartData.length > 0 && (
-          <div className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
+          <div className="mt-6 rounded-2xl bg-white p-6 shadow-[0_1px_4px_rgba(0,0,0,0.06),0_4px_16px_rgba(0,0,0,0.04)]">
             <WinChart data={chartData} players={playerNames} />
           </div>
         )}

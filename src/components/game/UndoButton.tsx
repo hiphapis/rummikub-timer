@@ -12,13 +12,13 @@ export function UndoButton() {
       onClick={undoTurn}
       disabled={!canUndo}
       className={cn(
-        'rounded-xl border px-5 py-3 text-sm font-medium transition-all',
+        'rounded-xl px-4 py-2 text-xs font-medium transition-all',
         canUndo
-          ? 'border-amber-400 bg-amber-50 text-amber-700 hover:bg-amber-100 active:scale-95'
-          : 'cursor-not-allowed border-gray-200 bg-gray-100 text-gray-400 opacity-50'
+          ? 'text-amber-400/80 hover:bg-white/5 hover:text-amber-400 active:scale-95'
+          : 'cursor-not-allowed text-white/15'
       )}
     >
-      ↩ Undo
+      ↩ 되돌리기
     </button>
   )
 }
