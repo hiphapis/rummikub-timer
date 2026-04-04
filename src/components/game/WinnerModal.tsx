@@ -14,20 +14,29 @@ interface WinnerModalProps {
 
 export function WinnerModal({ players, onCancel }: WinnerModalProps) {
   const router = useRouter()
-  const { turnOrder, selectedPlayerIds, turnDuration } = useGameStore()
+  const { turnOrder, selectedPlayerIds, turnDuration, currentTurnIndex, startNextGameWithWinner } =
+    useGameStore()
   const { saveGame, isSaving, error } = useGamePersist()
-  const [selectedWinnerId, setSelectedWinnerId] = useState<number | null>(null)
+  const [selectedWinnerId, setSelectedWinnerId] = useState<number | null>(
+    turnOrder[currentTurnIndex] ?? null
+  )
 
   function handleSave() {
     if (!selectedWinnerId) return
     saveGame(
-      {
-        playerIds: selectedPlayerIds,
-        turnOrderIds: turnOrder,
-        winnerId: selectedWinnerId,
-        turnDuration,
-      },
+      { playerIds: selectedPlayerIds, turnOrderIds: turnOrder, winnerId: selectedWinnerId, turnDuration },
       () => router.push('/')
+    )
+  }
+
+  function handleSaveAndNext() {
+    if (!selectedWinnerId) return
+    saveGame(
+      { playerIds: selectedPlayerIds, turnOrderIds: turnOrder, winnerId: selectedWinnerId, turnDuration },
+      () => {
+        startNextGameWithWinner(selectedWinnerId)
+        onCancel()
+      }
     )
   }
 
@@ -58,7 +67,7 @@ export function WinnerModal({ players, onCancel }: WinnerModalProps) {
           <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</p>
         )}
 
-        <div className="flex gap-3">
+        <div className="mb-3 flex gap-3">
           <button
             onClick={onCancel}
             disabled={isSaving}
@@ -79,6 +88,19 @@ export function WinnerModal({ players, onCancel }: WinnerModalProps) {
             {isSaving ? '저장 중...' : '저장'}
           </button>
         </div>
+
+        <button
+          onClick={handleSaveAndNext}
+          disabled={!selectedWinnerId || isSaving}
+          className={cn(
+            'w-full rounded-2xl py-5 text-xl font-bold transition-all',
+            selectedWinnerId && !isSaving
+              ? 'bg-green-500 text-white shadow-lg hover:bg-green-600 active:scale-[0.98]'
+              : 'cursor-not-allowed bg-gray-200 text-gray-400'
+          )}
+        >
+          {isSaving ? '저장 중...' : '저장하고 다음 게임 →'}
+        </button>
       </div>
     </div>
   )

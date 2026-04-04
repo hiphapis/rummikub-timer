@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import { useGameStore } from '@/store/gameStore'
 import { useGameTimer } from '@/hooks/useGameTimer'
 import { useAudio } from '@/hooks/useAudio'
-import { PlayerTurnCard } from '@/components/game/PlayerTurnCard'
 import { TurnControls } from '@/components/game/TurnControls'
 import { WinnerModal } from '@/components/game/WinnerModal'
 import type { Player } from '@/types'
@@ -41,7 +40,7 @@ export default function GamePage() {
   const { remainingMs, remainingSeconds, isWarning, isExpired } = useGameTimer(handleExpire)
 
   useEffect(() => {
-    if (status === 'running' || status === 'ended') {
+    if (status === 'running' || status === 'ready' || status === 'ended') {
       stopAlarm()
     }
   }, [status, stopAlarm])
@@ -74,7 +73,9 @@ export default function GamePage() {
 
   function handleCancelModal() {
     setShowWinnerModal(false)
-    useGameStore.setState((s) => ({ ...s, status: 'running' }))
+    if (status === 'ended') {
+      useGameStore.setState((s) => ({ ...s, status: 'ready' }))
+    }
   }
 
   return (
@@ -87,18 +88,15 @@ export default function GamePage() {
         게임 종료
       </button>
 
-      {/* 상단: 플레이어 현황 */}
-      {orderedPlayers.length > 0 && (
-        <PlayerTurnCard players={orderedPlayers} currentPlayerId={currentPlayerId} />
-      )}
-
-      {/* 메인: 타이머 */}
+      {/* 메인: 타이머 (플레이어 정보 포함) */}
       <TurnControls
         remainingMs={remainingMs}
         remainingSeconds={remainingSeconds}
         isWarning={isWarning}
         isExpired={isExpired}
         onEndGame={handleEndGame}
+        players={orderedPlayers}
+        currentPlayerId={currentPlayerId}
       />
 
       {showWinnerModal && gamePlayers.length > 0 && (

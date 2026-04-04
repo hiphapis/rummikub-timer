@@ -9,7 +9,7 @@ interface PlayerTurnCardProps {
   currentPlayerId: number
 }
 
-function Avatar({ player, size }: { player: Player; size: 'sm' | 'lg' }) {
+export function Avatar({ player, size }: { player: Player; size: 'sm' | 'lg' }) {
   const [imgError, setImgError] = useState(false)
   const initials = player.name.slice(0, 1)
 

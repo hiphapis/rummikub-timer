@@ -3,7 +3,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type GameStatus = 'idle' | 'running' | 'expired' | 'ended'
+export type GameStatus = 'idle' | 'ready' | 'running' | 'expired' | 'ended'
 
 interface UndoSnapshot {
   currentTurnIndex: number
@@ -31,6 +31,7 @@ interface GameState {
   moveTurnOrder: (fromIndex: number, toIndex: number) => void
   shufflePendingOrder: () => void
   startGame: () => void
+  beginTurn: () => void
   nextTurn: () => void
   undoTurn: () => void
   expireTimer: () => void
@@ -98,10 +99,17 @@ export const useGameStore = create<GameState>()(
         set((state) => ({
           ...state,
           turnOrder: state.pendingTurnOrder,
-          status: 'running',
+          status: 'ready',
           currentTurnIndex: 0,
-          turnStartedAt: Date.now(),
+          turnStartedAt: null,
           undoSnapshot: null,
+        })),
+
+      beginTurn: () =>
+        set((state) => ({
+          ...state,
+          status: 'running',
+          turnStartedAt: Date.now(),
         })),
 
       nextTurn: () =>
@@ -149,6 +157,23 @@ export const useGameStore = create<GameState>()(
           currentTurnIndex: 0,
           turnStartedAt: null,
           undoSnapshot: null,
+        }),
+
+      startNextGameWithWinner: (winnerId) =>
+        set((state) => {
+          const winnerFirst = [
+            winnerId,
+            ...state.selectedPlayerIds.filter((id) => id !== winnerId),
+          ]
+          return {
+            ...state,
+            pendingTurnOrder: winnerFirst,
+            turnOrder: winnerFirst,
+            status: 'ready',
+            currentTurnIndex: 0,
+            turnStartedAt: null,
+            undoSnapshot: null,
+          }
         }),
     }),
     {
