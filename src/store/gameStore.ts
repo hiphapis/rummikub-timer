@@ -3,7 +3,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type GameStatus = 'idle' | 'ready' | 'running' | 'expired' | 'ended'
+export type GameStatus = 'idle' | 'ready' | 'running' | 'paused' | 'expired' | 'ended'
 
 interface UndoSnapshot {
   currentTurnIndex: number
@@ -22,6 +22,7 @@ interface GameState {
   status: GameStatus
   currentTurnIndex: number
   turnStartedAt: number | null
+  pausedElapsedMs: number | null
 
   // Undo (게임 상태와 명확히 분리)
   undoSnapshot: UndoSnapshot | null
@@ -34,6 +35,8 @@ interface GameState {
   beginTurn: () => void
   nextTurn: () => void
   undoTurn: () => void
+  pauseGame: () => void
+  resumeGame: () => void
   expireTimer: () => void
   endGame: () => void
   resetGame: () => void
@@ -59,6 +62,7 @@ export const useGameStore = create<GameState>()(
       status: 'idle',
       currentTurnIndex: 0,
       turnStartedAt: null,
+      pausedElapsedMs: null,
       undoSnapshot: null,
 
       togglePlayer: (id) =>
@@ -141,6 +145,21 @@ export const useGameStore = create<GameState>()(
           }
         }),
 
+      pauseGame: () =>
+        set((state) => ({
+          ...state,
+          status: 'paused',
+          pausedElapsedMs: state.turnStartedAt ? Date.now() - state.turnStartedAt : 0,
+        })),
+
+      resumeGame: () =>
+        set((state) => ({
+          ...state,
+          status: 'running',
+          turnStartedAt: Date.now() - (state.pausedElapsedMs ?? 0),
+          pausedElapsedMs: null,
+        })),
+
       expireTimer: () =>
         set((state) => ({ ...state, status: 'expired' })),
 
@@ -156,6 +175,7 @@ export const useGameStore = create<GameState>()(
           status: 'idle',
           currentTurnIndex: 0,
           turnStartedAt: null,
+          pausedElapsedMs: null,
           undoSnapshot: null,
         }),
 

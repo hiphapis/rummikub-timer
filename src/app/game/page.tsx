@@ -16,7 +16,7 @@ export default function GamePage() {
   const selectedPlayerIds = useGameStore((s) => s.selectedPlayerIds)
   const currentTurnIndex = useGameStore((s) => s.currentTurnIndex)
   const endGame = useGameStore((s) => s.endGame)
-  const { unlock, startAlarm, stopAlarm } = useAudio()
+  const { unlock, startAlarm, stopAlarm, playClick } = useAudio()
   const [players, setPlayers] = useState<Player[]>([])
   const [showWinnerModal, setShowWinnerModal] = useState(false)
 
@@ -37,10 +37,14 @@ export default function GamePage() {
     startAlarm()
   }, [startAlarm])
 
-  const { remainingMs, remainingSeconds, isWarning, isExpired } = useGameTimer(handleExpire)
+  const handleWarningBeep = useCallback(() => {
+    playClick()
+  }, [playClick])
+
+  const { remainingMs, remainingSeconds, isWarning, isExpired } = useGameTimer(handleExpire, handleWarningBeep)
 
   useEffect(() => {
-    if (status === 'running' || status === 'ready' || status === 'ended') {
+    if (status === 'running' || status === 'ready' || status === 'paused' || status === 'ended') {
       stopAlarm()
     }
   }, [status, stopAlarm])
