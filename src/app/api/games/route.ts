@@ -2,13 +2,18 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { supabase } from '@/lib/supabase'
 
-const CreateGameSchema = z.object({
-  playerIds: z.array(z.number().int().positive()),
-  turnOrderIds: z.array(z.number().int().positive()),
-  winnerId: z.number().int().positive(),
-  turnDuration: z.number().int().positive().default(60),
-  playedAt: z.string().datetime().optional(),
-})
+const CreateGameSchema = z
+  .object({
+    playerIds: z.array(z.number().int().positive()).min(2).max(4),
+    turnOrderIds: z.array(z.number().int().positive()).min(2).max(4),
+    winnerId: z.number().int().positive(),
+    turnDuration: z.number().int().positive().max(600).default(60),
+    playedAt: z.string().datetime().optional(),
+  })
+  .refine((d) => d.playerIds.includes(d.winnerId), {
+    message: 'winnerId must be in playerIds',
+    path: ['winnerId'],
+  })
 
 export async function GET() {
   try {
@@ -27,7 +32,8 @@ export async function GET() {
     const playerMap = new Map((allPlayers ?? []).map((p) => [p.id, p.name]))
 
     const result = (games ?? []).map((game) => {
-      const playerIdArr: number[] = JSON.parse(game.playerIds)
+      let playerIdArr: number[] = []
+      try { playerIdArr = JSON.parse(game.playerIds) } catch { /* skip */ }
       return {
         id: game.id,
         winnerName: playerMap.get(game.winnerId) ?? '알 수 없음',
