@@ -88,7 +88,7 @@ export default function GamePage() {
   }
 
   return (
-    <main className="relative flex h-dvh flex-col bg-[#0d0d14] px-4 pt-4 pb-3">
+    <main className="relative flex h-dvh flex-col bg-[#0d0d14] px-4 pt-4 pb-3 overflow-hidden overscroll-none">
       {/* 게임 종료 버튼 - 화면 우상단 고정 */}
       <button
         onClick={handleEndGame}

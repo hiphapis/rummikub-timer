@@ -133,5 +133,6 @@
   }
   html {
     @apply font-sans;
+    background-color: #0d0d14;
   }
 }
