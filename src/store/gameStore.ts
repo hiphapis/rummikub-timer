@@ -181,9 +181,10 @@ export const useGameStore = create<GameState>()(
 
       startNextGameWithWinner: (winnerId) =>
         set((state) => {
+          const base = state.turnOrder.length > 0 ? state.turnOrder : state.selectedPlayerIds
           const winnerFirst = [
             winnerId,
-            ...state.selectedPlayerIds.filter((id) => id !== winnerId),
+            ...base.filter((id) => id !== winnerId),
           ]
           return {
             ...state,
